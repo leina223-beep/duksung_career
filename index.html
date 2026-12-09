@@ -65,6 +65,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .foot{background:#fff;border-top:4px solid #9f0d3e;padding:18px 20px;text-align:center}.foot img{height:44px}
 .hide{display:none!important}
 @media print{body{background:#fff}header,nav,.no-print,.panel.form{display:none!important}.grid{display:block}.doc{border:0;padding:0}main{padding:0}}
+@media print{:root:not([data-theme="x"]){--bg:#fff;--surface:#fff;--ink:#3e3a39;--mute:#76706e;--line:#d9cfd2;--accent:#9f0d3e;--soft:#fbe9ef}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sticky{position:static}.doc{box-shadow:none;color:#3e3a39}}
 </style>
 </head>
 <body>
@@ -87,6 +88,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
       <div class="chips" id="chips"></div>
       <div class="sec">
         <h2>2. 기본 정보</h2>
+        <p class="hint">학번은 수기에 나오지 않습니다. 이름은 '익명으로 공개'를 고르면 수기에도 나오지 않습니다.</p>
         <div class="row" id="basic"></div>
       </div>
       <div id="sections"></div>
@@ -110,6 +112,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
           </ul>
           <h5>꼭 확인해 주세요</h5>
           <ul>
+            <li>학번은 어떤 경우에도 수기에 공개되지 않으며, 익명 공개를 선택하면 이름도 공개되지 않습니다.</li>
             <li>익명으로 공개해도 학과, 졸업연월, 기업, 직무를 함께 보면 본인을 알아볼 수 있습니다.</li>
             <li>다른 사람의 개인정보나 기업의 비밀 정보는 쓰지 마세요.</li>
             <li>이미 발간된 전자책이나 내려받은 파일은 삭제를 요청해도 회수가 어려울 수 있습니다.</li>
@@ -128,7 +131,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
     </section>
     <section class="sticky" aria-label="미리보기">
       <div class="doc" id="preview"></div>
-      <p class="hint no-print" style="margin-top:10px">PDF로 저장하려면 이 페이지 상단의 Export → PDF를 사용하세요.</p>
+      <div class="no-print" style="margin-top:10px"><button type="button" class="btn ghost sm" id="print">내 수기 PDF로 저장 / 인쇄</button> <span class="hint">열리는 인쇄 창에서 대상을 "PDF로 저장"으로 고르세요. 제출하면 PDF가 학교 폴더에도 자동으로 보관됩니다.</span></div>
     </section>
   </div>
   <div id="read" class="hide">
@@ -174,7 +177,7 @@ function build(){
  acb.addEventListener("change",function(){S.anon=acb.checked;if(S.anon&&!S.pen)S.pen=makePen();showPen();draw()});
  rr.addEventListener("click",function(){S.pen=makePen();showPen();draw()});
  ac.appendChild(acb);ac.appendChild(document.createTextNode("익명으로 공개 (가상의 이름이 대신 보입니다)"));ab.appendChild(ac);ab.appendChild(pn);ab.appendChild(rr);
- ab.appendChild(el("p",{class:"hint",text:"실제 이름은 공개되지 않고 담당자의 졸업생 DB에만 저장됩니다."}));b.appendChild(ab);showPen();
+ ab.appendChild(el("p",{class:"hint",text:"학번은 수기에 공개되지 않습니다. 익명으로 공개를 고르면 이름도 수기에 나오지 않고 가상의 이름으로 보입니다. 실제 이름과 학번은 담당 부서의 졸업생 DB에만 저장됩니다."}));b.appendChild(ab);showPen();
  var cx=el("div",{style:"grid-column:1/-1"});
  var cl=el("label",{class:"f"});cl.appendChild(document.createTextNode("수정 코드 (숫자 4~8자리) "));cl.appendChild(el("small",{text:"처음 제출할 때 정하고, 고칠 때 같은 코드를 입력합니다. 잊지 마세요."}));
  var ci=el("input",{type:"password",inputmode:"numeric",autocomplete:"off",maxlength:"8"});ci.value=CODE;ci.addEventListener("input",function(){CODE=ci.value});cl.appendChild(ci);cx.appendChild(cl);
@@ -216,17 +219,20 @@ function render(target,D){
 }
 function draw(){render($("preview"),S)}
 function msg(t,err){var m=$("msg");m.textContent=t;m.className="msg"+(err?" err":"")}
-$("reset").addEventListener("click",function(){S={name:"",anon:false,pen:"",b:{},on:{},v:{},qa:[{q:"",a:""}]};SECS.forEach(function(s){S.on[s.id]=true});build();draw();msg("")});
+$("reset").addEventListener("click",function(){S={name:"",anon:false,pen:"",b:{},on:{},v:{},qa:[{q:"",a:""}]};SECS.forEach(function(s){S.on[s.id]=true});$("print").addEventListener("click",function(){window.print()});
+build();draw();msg("")});
 function tab(w){$("write").classList.toggle("hide",w!=="w");$("read").classList.toggle("hide",w!=="r");$("tab-w").setAttribute("aria-selected",w==="w");$("tab-r").setAttribute("aria-selected",w==="r");if(w==="r")loadList()}
 $("tab-w").addEventListener("click",function(){tab("w")});
 $("tab-r").addEventListener("click",function(){tab("r")});
 /* 서버(Google Apps Script) 연결 */
 var ACCESS="",CODE="";
 function safeParse(t){try{return JSON.parse(t)}catch(e){return null}}
-function okUrl(){return CFG.apiUrl&&CFG.apiUrl.indexOf("https://script.google.com/")===0}
+function apiUrl(){return String(CFG.apiUrl||"").replace(/[\s\u200b\u201c\u201d"']/g,"")}
+function okUrl(){return apiUrl().indexOf("https://script.google.com/")===0}
+function urlHint(){var u=String(CFG.apiUrl||"");return u?" (현재 값: "+u.slice(0,40)+(u.length>40?"…":"")+")":" (주소가 비어 있습니다)"}
 function api(body){
- if(!okUrl())return Promise.reject({msg:"제출 주소가 아직 연결되지 않았습니다. 담당자에게 문의해 주세요."});
- return fetch(CFG.apiUrl,{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw j||{};return j});
+ if(!okUrl())return Promise.reject({msg:"제출 주소가 아직 연결되지 않았습니다. 담당자에게 문의해 주세요."+urlHint()});
+ return fetch(apiUrl(),{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw j||{};return j});
 }
 var codeOk=function(){return /^\d{4,8}$/.test(CODE)};
 function loadMine(){
@@ -245,9 +251,9 @@ $("submit").addEventListener("click",function(){
 });
 function loadList(){
  var L=$("list");L.textContent="";
- if(!okUrl()){L.appendChild(el("p",{class:"msg",text:"제출 주소가 아직 연결되지 않았습니다."}));return}
+ if(!okUrl()){L.appendChild(el("p",{class:"msg",text:"제출 주소가 아직 연결되지 않았습니다."+urlHint()}));return}
  L.appendChild(el("p",{class:"msg",text:"불러오는 중…"}));
- fetch(CFG.apiUrl+"?action=list").then(function(r){return r.json()}).then(function(j){
+ fetch(apiUrl()+"?action=list").then(function(r){return r.json()}).then(function(j){
   L.textContent="";
   if(!j||!j.ok||!j.items.length){L.appendChild(el("p",{class:"msg",text:"아직 공개된 수기가 없습니다."}));return}
   j.items.forEach(function(x){var b=el("button",{class:"item",type:"button"});var l=el("div");l.appendChild(el("b",{text:(x.company||"")+" · "+(x.job||"")}));l.appendChild(el("span",{text:x.label||"익명 졸업생"}));b.appendChild(l);b.addEventListener("click",function(){render($("viewer"),x.data)});L.appendChild(b)})
