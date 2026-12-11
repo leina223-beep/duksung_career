@@ -66,6 +66,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
 .hide{display:none!important}
 @media print{body{background:#fff}header,nav,.no-print,.panel.form{display:none!important}.grid{display:block}.doc{border:0;padding:0}main{padding:0}}
 @media print{:root:not([data-theme="x"]){--bg:#fff;--surface:#fff;--ink:#3e3a39;--mute:#76706e;--line:#d9cfd2;--accent:#9f0d3e;--soft:#fbe9ef}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sticky{position:static}.doc{box-shadow:none;color:#3e3a39}}
+.count{background:var(--soft);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px;color:var(--ink)}.count b{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -130,6 +131,7 @@ input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid v
       </div>
     </section>
     <section class="sticky" aria-label="미리보기">
+      <div class="count no-print" id="count" role="status"></div>
       <div class="doc" id="preview"></div>
       <div class="no-print" style="margin-top:10px"><button type="button" class="btn ghost sm" id="print">내 수기 PDF로 저장 / 인쇄</button> <span class="hint">열리는 인쇄 창에서 대상을 "PDF로 저장"으로 고르세요. 제출하면 PDF가 학교 폴더에도 자동으로 보관됩니다.</span></div>
     </section>
@@ -217,7 +219,10 @@ function render(target,D){
   if(n)sec(s.t,frag)});
  if(!any)target.appendChild(el("div",{class:"empty",text:"왼쪽 항목을 채우면 여기에 수기가 만들어집니다."}));
 }
-function draw(){render($("preview"),S)}
+function countChars(D){var n=0,m=0;function add(t){t=String(t||"").trim();if(!t)return;var u=t.replace(/[\r\n]/g,"");n+=Array.from(u).length;m+=Array.from(u.replace(/\s/g,"")).length}
+ SECS.forEach(function(s){if(!D.on[s.id])return;s.f.forEach(function(x){add(D.v[x[0]])});if(s.qa)D.qa.forEach(function(p){add(p.q);add(p.a)});(s.after||[]).forEach(function(x){add(D.v[x[0]])})});return{n:n,m:m}}
+function updateCount(){var c=countChars(S),f=function(v){return v.toLocaleString("ko-KR")};$("count").innerHTML="글자 수 (기본 정보 제외) · 공백 포함 <b>"+f(c.n)+"자</b> · 공백 제외 "+f(c.m)+"자 · 200자 원고지 약 <b>"+(c.n/200).toFixed(1)+"매</b>"}
+function draw(){render($("preview"),S);updateCount()}
 function msg(t,err){var m=$("msg");m.textContent=t;m.className="msg"+(err?" err":"")}
 $("reset").addEventListener("click",function(){S={name:"",anon:false,pen:"",b:{},on:{},v:{},qa:[{q:"",a:""}]};SECS.forEach(function(s){S.on[s.id]=true});$("print").addEventListener("click",function(){window.print()});
 build();draw();msg("")});
