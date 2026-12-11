@@ -184,7 +184,7 @@ function build(){
  var cl=el("label",{class:"f"});cl.appendChild(document.createTextNode("수정 코드 (숫자 4~8자리) "));cl.appendChild(el("small",{text:"처음 제출할 때 정하고, 고칠 때 같은 코드를 입력합니다. 잊지 마세요."}));
  var ci=el("input",{type:"password",inputmode:"numeric",autocomplete:"off",maxlength:"8"});ci.value=CODE;ci.addEventListener("input",function(){CODE=ci.value});cl.appendChild(ci);cx.appendChild(cl);
  if(CFG.requireAccessCode){var al=el("label",{class:"f"});al.appendChild(document.createTextNode("접수 코드 "));al.appendChild(el("small",{text:"학교에서 안내받은 코드를 입력하세요."}));var ai=el("input",{type:"text",autocomplete:"off"});ai.value=ACCESS;ai.addEventListener("input",function(){ACCESS=ai.value});al.appendChild(ai);cx.appendChild(al)}
- var ld=el("button",{type:"button",class:"btn ghost sm",text:"이전에 제출한 수기 불러오기"});ld.addEventListener("click",function(){loadMine()});cx.appendChild(ld);
+ var ld=el("button",{type:"button",class:"btn ghost sm",text:"이전에 제출한 수기 불러오기"});ld.addEventListener("click",function(){loadMine()});cx.appendChild(ld);cx.appendChild(el("span",{class:"msg",id:"loadmsg",style:"margin-left:8px",role:"status"}));
  cx.appendChild(el("div",{style:"height:12px"}));b.appendChild(cx);
  BASIC.forEach(function(x){b.appendChild(field(x[1],"t",function(){return S.b[x[0]]},function(v){S.b[x[0]]=v}))});
  var box=$("sections");box.textContent="";
@@ -240,10 +240,11 @@ function api(body){
  return fetch(apiUrl(),{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw j||{};return j});
 }
 var codeOk=function(){return /^\d{4,8}$/.test(CODE)};
+function lmsg(t,err){var m=$("loadmsg");if(m){m.textContent=t;m.className="msg"+(err?" err":"")}}
 function loadMine(){
- if(!S.b.sid||!S.name||!codeOk()){msg("학번, 이름, 수정 코드를 먼저 입력해 주세요.",true);return}
- msg("불러오는 중…");
- api({action:"load",access:ACCESS,sid:S.b.sid,name:S.name,code:CODE}).then(function(j){var d=j.data;if(!d||!d.on)throw{msg:"불러올 수기가 없습니다."};S=d;if(!S.pen)S.pen=makePen();build();draw();msg("이전에 제출한 수기를 불러왔습니다. 고쳐서 다시 제출하면 최신 내용으로 바뀝니다.")}).catch(function(e){msg((e&&e.msg)||"불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",true)});
+ if(!S.b.sid||!S.name||!codeOk()){lmsg("학번, 이름, 수정 코드를 먼저 입력해 주세요.",true);return}
+ lmsg("불러오는 중…");
+ api({action:"load",access:ACCESS,sid:S.b.sid,name:S.name,code:CODE}).then(function(j){var d=j.data;if(!d||!d.on)throw{msg:"불러올 수기가 없습니다."};S=d;if(!S.pen)S.pen=makePen();build();draw();lmsg("이전에 제출한 수기를 불러왔습니다. 고쳐서 다시 제출하면 최신 내용으로 바뀝니다.")}).catch(function(e){lmsg((e&&e.msg)||"불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",true)});
 }
 $("submit").addEventListener("click",function(){
  if(!S.b.sid||!S.name){msg("학번과 이름을 입력해 주세요.",true);return}
